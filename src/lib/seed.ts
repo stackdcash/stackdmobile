@@ -162,6 +162,8 @@ async function main(): Promise<void> {
     user_id: userId,
     monthly_income: 1400,
     monthly_savings: 100,
+    student_loan_total: 12000,
+    university_years: 4,
     pay_frequency: payFrequency,
     next_pay_date: isoDate(nextFriday(new Date())),
   });

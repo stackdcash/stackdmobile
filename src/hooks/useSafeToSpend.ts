@@ -9,6 +9,7 @@ import {
   periodLengthDays,
   periodStartDate,
   safeToSpendToday,
+  studentLoanMonthly,
 } from '../lib/calculations';
 import { startOfDay, weekdayName } from '../lib/format';
 import type { SafeToSpend } from '../lib/types';
@@ -57,13 +58,21 @@ export function useSafeToSpend(): SafeToSpend | null {
       .filter((t) => startOfDay(new Date(t.logged_at)).getTime() === startToday)
       .reduce((sum, t) => sum + t.amount, 0);
 
-    // Monthly savings is set aside off the top, like a recurring bill.
+    // Monthly savings + student-loan set-aside come off the top, like bills.
     const monthlySavings = budget.monthly_savings ?? 0;
+    const monthlyLoan = studentLoanMonthly(
+      budget.student_loan_total ?? 0,
+      budget.university_years ?? 0,
+    );
 
     const input = {
       monthlyIncome: budget.monthly_income,
       payFrequency: budget.pay_frequency,
-      fixedExpenses: [...fixedExpenses, { amount: monthlySavings }],
+      fixedExpenses: [
+        ...fixedExpenses,
+        { amount: monthlySavings },
+        { amount: monthlyLoan },
+      ],
       spentBeforeToday,
       spentToday,
       nextPayDate: nextPay,
@@ -77,7 +86,9 @@ export function useSafeToSpend(): SafeToSpend | null {
 
     // Stable "$X/day avg" baseline shown in the subtitle.
     const totalFixed =
-      fixedExpenses.reduce((sum, e) => sum + e.amount, 0) + monthlySavings;
+      fixedExpenses.reduce((sum, e) => sum + e.amount, 0) +
+      monthlySavings +
+      monthlyLoan;
     const dailyAverage = Math.max(
       0,
       (incomePerPeriod(budget.monthly_income, budget.pay_frequency) -

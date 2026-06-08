@@ -16,7 +16,11 @@ import { useAuthStore } from '../store/useAuthStore';
 import { useBudgetStore } from '../store/useBudgetStore';
 import { useStreakStore } from '../store/useStreakStore';
 import { usePrefsStore } from '../store/usePrefsStore';
-import { budgetAlerts, weeklySpendByCategory } from '../lib/calculations';
+import {
+  budgetAlerts,
+  studentLoanMonthly,
+  weeklySpendByCategory,
+} from '../lib/calculations';
 import { addDays, startOfWeek } from '../lib/format';
 import { AlertBanner } from '../components/shared/AlertBanner';
 import type { Mood } from '../lib/types';
@@ -86,6 +90,10 @@ export function Home() {
         budget?.monthly_income ?? 0,
         fixedExpenses,
         budget?.monthly_savings ?? 0,
+        studentLoanMonthly(
+          budget?.student_loan_total ?? 0,
+          budget?.university_years ?? 0,
+        ),
       ).filter((a) => a.level === 'danger'),
     [budget, fixedExpenses],
   );

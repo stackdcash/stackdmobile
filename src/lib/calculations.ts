@@ -53,6 +53,15 @@ export function periodLengthDays(frequency: PayFrequency): number {
   return PERIOD_DAYS[frequency];
 }
 
+/**
+ * Monthly set-aside to cover a student-loan balance by graduation:
+ * total ÷ (years in university × 12). Zero if there's no loan or timeframe.
+ */
+export function studentLoanMonthly(total: number, years: number): number {
+  if (total <= 0 || years <= 0) return 0;
+  return total / (years * 12);
+}
+
 /** Start date of the current pay period (one period length before next pay). */
 export function periodStartDate(
   nextPayDate: Date,
@@ -321,13 +330,15 @@ export function budgetAlerts(
   monthlyIncome: number,
   fixedExpenses: { name: string; amount: number }[],
   monthlySavings: number,
+  monthlyLoan = 0,
 ): BudgetAlert[] {
   const alerts: BudgetAlert[] = [];
   if (monthlyIncome <= 0) return alerts;
 
   const billsTotal = fixedExpenses.reduce((sum, e) => sum + e.amount, 0);
   const savings = Math.max(0, monthlySavings);
-  const committed = billsTotal + savings;
+  const loan = Math.max(0, monthlyLoan);
+  const committed = billsTotal + savings + loan;
   const pct = (value: number) => Math.round((value / monthlyIncome) * 100);
 
   // Expenses exceed the paycheck — the headline danger.
@@ -337,9 +348,10 @@ export function budgetAlerts(
       message: `Your bills (${formatCompact(billsTotal)}) are more than your ${formatCompact(monthlyIncome)} monthly income — about ${formatCompact(billsTotal - monthlyIncome)} short every month.`,
     });
   } else if (committed > monthlyIncome) {
+    const parts = loan > 0 ? 'bills, savings and loans' : 'bills and savings';
     alerts.push({
       level: 'danger',
-      message: `Your bills and savings (${formatCompact(committed)}) add up to more than your ${formatCompact(monthlyIncome)} income — there's nothing left for everyday spending.`,
+      message: `Your ${parts} (${formatCompact(committed)}) add up to more than your ${formatCompact(monthlyIncome)} income — there's nothing left for everyday spending.`,
     });
   }
 

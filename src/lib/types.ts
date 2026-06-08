@@ -32,6 +32,10 @@ export interface Budget {
   monthly_income: number;
   /** Amount set aside as savings each month, before daily spending. */
   monthly_savings: number;
+  /** Total student-loan balance (added in migration 005). */
+  student_loan_total?: number;
+  /** Years the user expects to be in university. */
+  university_years?: number;
   pay_frequency: PayFrequency;
   next_pay_date: string; // ISO date (YYYY-MM-DD)
   created_at: string;

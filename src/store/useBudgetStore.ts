@@ -12,6 +12,8 @@ import type {
 export interface BudgetInput {
   monthly_income: number;
   monthly_savings: number;
+  student_loan_total: number;
+  university_years: number;
   pay_frequency: PayFrequency;
   next_pay_date: string;
 }

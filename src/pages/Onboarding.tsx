@@ -16,6 +16,7 @@ import {
   fixedPerPeriod,
   incomePerPeriod,
   periodLengthDays,
+  studentLoanMonthly,
 } from '../lib/calculations';
 import { addDays, formatCurrency, toDateInputValue } from '../lib/format';
 import type { PayFrequency } from '../lib/types';
@@ -68,7 +69,19 @@ export function Onboarding() {
     toDateInputValue(addDays(new Date(), 14)),
   );
   const [savings, setSavings] = useState('');
+  const [isStudent, setIsStudent] = useState(true);
+  const [hasLoans, setHasLoans] = useState(false);
+  const [loanTotal, setLoanTotal] = useState('');
+  const [uniYears, setUniYears] = useState('');
   const [incomeError, setIncomeError] = useState<string | null>(null);
+
+  const loanMonthly =
+    isStudent && hasLoans
+      ? studentLoanMonthly(
+          Number.parseFloat(loanTotal) || 0,
+          Number.parseFloat(uniYears) || 0,
+        )
+      : 0;
 
   // Step 2 — fixed expenses (name -> amount string)
   const [fixed, setFixed] = useState<Record<string, string>>({});
@@ -135,6 +148,10 @@ export function Onboarding() {
     await saveBudget(user.id, {
       monthly_income: Number.parseFloat(income) || 0,
       monthly_savings: Number.parseFloat(savings) || 0,
+      student_loan_total:
+        isStudent && hasLoans ? Number.parseFloat(loanTotal) || 0 : 0,
+      university_years:
+        isStudent && hasLoans ? Number.parseFloat(uniYears) || 0 : 0,
       pay_frequency: frequency,
       next_pay_date: payDate,
     });
@@ -181,7 +198,8 @@ export function Onboarding() {
         (s, a) => s + (Number.parseFloat(a) || 0),
         0,
       );
-      const setAside = totalFixed + (Number.parseFloat(savings) || 0);
+      const setAside =
+        totalFixed + (Number.parseFloat(savings) || 0) + loanMonthly;
       const daily = Math.max(
         0,
         (incomePerPeriod(Number.parseFloat(income) || 0, frequency) -
@@ -305,6 +323,98 @@ export function Onboarding() {
                 We'll set this aside first, so your daily number is what's
                 really yours to spend.
               </p>
+            </div>
+
+            <div>
+              <p className="mb-2 text-[15px] text-muted">
+                Are you a college student?
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsStudent(true)}
+                  className={`rounded-xl border py-3 text-[15px] font-medium transition ${
+                    isStudent
+                      ? 'border-accent bg-accent-soft text-accent'
+                      : 'border-hairline text-muted'
+                  }`}
+                >
+                  Yes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsStudent(false)}
+                  className={`rounded-xl border py-3 text-[15px] font-medium transition ${
+                    !isStudent
+                      ? 'border-accent bg-accent-soft text-accent'
+                      : 'border-hairline text-muted'
+                  }`}
+                >
+                  No
+                </button>
+              </div>
+
+              {isStudent && (
+                <div className="mt-4">
+                  <p className="mb-2 text-[15px] text-muted">
+                    Do you have student loans?{' '}
+                    <span className="text-faint">(optional)</span>
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setHasLoans(true)}
+                      className={`rounded-xl border py-3 text-[15px] font-medium transition ${
+                        hasLoans
+                          ? 'border-accent bg-accent-soft text-accent'
+                          : 'border-hairline text-muted'
+                      }`}
+                    >
+                      Yes
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHasLoans(false)}
+                      className={`rounded-xl border py-3 text-[15px] font-medium transition ${
+                        !hasLoans
+                          ? 'border-accent bg-accent-soft text-accent'
+                          : 'border-hairline text-muted'
+                      }`}
+                    >
+                      No
+                    </button>
+                  </div>
+                  {hasLoans && (
+                    <div className="mt-3 space-y-3">
+                      <div className="flex items-center rounded-xl border border-hairline bg-surface-3 px-4">
+                        <span className="text-faint">$</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          value={loanTotal}
+                          onChange={(e) => setLoanTotal(e.target.value)}
+                          placeholder="Total student loans"
+                          className="w-full bg-transparent px-2 py-3 text-[15px] text-white placeholder:text-faint focus:outline-none"
+                        />
+                      </div>
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        value={uniYears}
+                        onChange={(e) => setUniYears(e.target.value)}
+                        placeholder="Years in university"
+                        className="w-full rounded-xl border border-hairline bg-surface-3 px-4 py-3 text-[15px] text-white placeholder:text-faint focus:border-accent focus:outline-none"
+                      />
+                      {loanMonthly > 0 && (
+                        <p className="text-[13px] text-faint">
+                          ≈ {formatCurrency(loanMonthly)}/month set aside to
+                          cover it by graduation.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

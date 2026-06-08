@@ -16,6 +16,7 @@ import { BottomSheet } from '../components/shared/BottomSheet';
 import { CategoryIcon } from '../lib/icons';
 import { CATEGORY_COLORS, ICON_OPTIONS } from '../lib/catalog';
 import { billingPortalUrl } from '../lib/stripe';
+import { studentLoanMonthly } from '../lib/calculations';
 import { formatCompact, formatShortDate } from '../lib/format';
 import {
   loadNotificationPrefs,
@@ -154,6 +155,8 @@ export function Settings() {
   const [frequency, setFrequency] = useState<PayFrequency>('biweekly');
   const [payDate, setPayDate] = useState('');
   const [savings, setSavings] = useState('');
+  const [loanTotal, setLoanTotal] = useState('');
+  const [uniYears, setUniYears] = useState('');
   const [newFixedName, setNewFixedName] = useState('');
   const [newFixedAmount, setNewFixedAmount] = useState('');
   const [catForm, setCatForm] = useState(EMPTY_CAT);
@@ -189,6 +192,12 @@ export function Settings() {
     setFrequency(budget?.pay_frequency ?? 'biweekly');
     setPayDate(budget?.next_pay_date ?? '');
     setSavings(budget?.monthly_savings ? String(budget.monthly_savings) : '');
+    setLoanTotal(
+      budget?.student_loan_total ? String(budget.student_loan_total) : '',
+    );
+    setUniYears(
+      budget?.university_years ? String(budget.university_years) : '',
+    );
     setBudgetOpen(true);
   };
 
@@ -199,6 +208,8 @@ export function Settings() {
     await saveBudget(user.id, {
       monthly_income: value,
       monthly_savings: Number.parseFloat(savings) || 0,
+      student_loan_total: Number.parseFloat(loanTotal) || 0,
+      university_years: Number.parseFloat(uniYears) || 0,
       pay_frequency: frequency,
       next_pay_date: payDate,
     });
@@ -311,6 +322,20 @@ export function Settings() {
           <Row
             label="Monthly savings"
             value={budget ? formatCompact(budget.monthly_savings) : '—'}
+            onClick={openBudget}
+          />
+          <Row
+            label="Student loans"
+            value={
+              budget && (budget.student_loan_total ?? 0) > 0
+                ? `${formatCompact(
+                    studentLoanMonthly(
+                      budget.student_loan_total ?? 0,
+                      budget.university_years ?? 0,
+                    ),
+                  )}/mo`
+                : '—'
+            }
             onClick={openBudget}
           />
           <Row
@@ -594,6 +619,43 @@ export function Settings() {
               Set aside first — lowers your safe-to-spend so it reflects what's
               really spendable.
             </p>
+          </div>
+          <div>
+            <label className="mb-1 block text-[13px] text-muted">
+              Student loans <span className="text-faint">(optional)</span>
+            </label>
+            <div className="flex items-center rounded-xl border border-hairline bg-surface-3 px-4">
+              <span className="text-faint">$</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                value={loanTotal}
+                onChange={(e) => setLoanTotal(e.target.value)}
+                placeholder="Total owed"
+                className="w-full bg-transparent px-2 py-3 text-[15px] text-white placeholder:text-faint focus:outline-none"
+              />
+            </div>
+            <input
+              type="number"
+              inputMode="decimal"
+              value={uniYears}
+              onChange={(e) => setUniYears(e.target.value)}
+              placeholder="Years in university"
+              className="mt-2 w-full rounded-xl border border-hairline bg-surface-3 px-4 py-3 text-[15px] text-white placeholder:text-faint focus:border-accent focus:outline-none"
+            />
+            {(Number.parseFloat(loanTotal) || 0) > 0 &&
+              (Number.parseFloat(uniYears) || 0) > 0 && (
+                <p className="mt-1 text-[13px] text-faint">
+                  ≈{' '}
+                  {formatCompact(
+                    studentLoanMonthly(
+                      Number.parseFloat(loanTotal) || 0,
+                      Number.parseFloat(uniYears) || 0,
+                    ),
+                  )}
+                  /month set aside to cover it by graduation.
+                </p>
+              )}
           </div>
           <div>
             <label className="mb-1 block text-[13px] text-muted">Pay schedule</label>

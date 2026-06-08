@@ -1,28 +1,61 @@
 // Pure formatting + date helpers shared across the app.
 
-/** $1,234.56 (always 2 decimals). */
+// Abbreviate very large dollar amounts (trillion and up) so they don't overflow
+// the UI. Millions and billions are intentionally left as full numbers for now.
+const LARGE_UNITS: { value: number; suffix: string }[] = [
+  { value: 1e33, suffix: 'Dc' }, // decillion
+  { value: 1e30, suffix: 'No' }, // nonillion
+  { value: 1e27, suffix: 'Oc' }, // octillion
+  { value: 1e24, suffix: 'Sp' }, // septillion
+  { value: 1e21, suffix: 'Sx' }, // sextillion
+  { value: 1e18, suffix: 'Qn' }, // quintillion
+  { value: 1e15, suffix: 'Q' }, // quadrillion
+  { value: 1e12, suffix: 'T' }, // trillion
+];
+
+/** "$3.2T" for amounts ≥ 1 trillion (in absolute value), else null. */
+function abbreviateLargeCurrency(amount: number): string | null {
+  const abs = Math.abs(amount);
+  if (abs < 1e12) return null;
+  const unit = LARGE_UNITS.find((u) => abs >= u.value);
+  if (!unit) return null;
+  const sign = amount < 0 ? '-' : '';
+  const scaled = (abs / unit.value).toFixed(2).replace(/\.?0+$/, '');
+  return `${sign}$${scaled}${unit.suffix}`;
+}
+
+/** $1,234.56 (always 2 decimals); $3.2T and up for huge values. */
 export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  return (
+    abbreviateLargeCurrency(amount) ??
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(amount)
+  );
 }
 
 /** $1,234 (whole dollars, used for the big safe-to-spend number). */
 export function formatDollars(amount: number): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(Math.round(amount));
+  return (
+    abbreviateLargeCurrency(amount) ??
+    new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(Math.round(amount))
+  );
 }
 
-/** "$12" or "$12.50" — drops cents when whole. */
+/** "$12" or "$12.50" — drops cents when whole; abbreviates ≥ 1T. */
 export function formatCompact(amount: number): string {
-  return Number.isInteger(amount) ? formatDollars(amount) : formatCurrency(amount);
+  return (
+    abbreviateLargeCurrency(amount) ??
+    (Number.isInteger(amount) ? formatDollars(amount) : formatCurrency(amount))
+  );
 }
 
 const WEEKDAYS = [

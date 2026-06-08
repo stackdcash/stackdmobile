@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { budgetAlerts } from '../../lib/calculations';
+import { budgetAlerts, studentLoanMonthly } from '../../lib/calculations';
 import { formatCompact } from '../../lib/format';
 import { AlertBanner } from '../shared/AlertBanner';
 import type { Budget, FixedExpense } from '../../lib/types';
@@ -27,6 +27,7 @@ const BILL_COLORS = [
   '#F59E0B',
 ];
 const SAVINGS_COLOR = '#22C55E';
+const LOAN_COLOR = '#A855F7';
 const SPENDING_COLOR = '#64748B';
 
 interface TooltipProps {
@@ -62,19 +63,35 @@ export function PaycheckBreakdown({ budget, fixedExpenses }: PaycheckBreakdownPr
     }));
     const billsTotal = fixedExpenses.reduce((sum, f) => sum + f.amount, 0);
     const savings = budget.monthly_savings ?? 0;
-    const spending = Math.max(0, income - billsTotal - savings);
+    const loan = studentLoanMonthly(
+      budget.student_loan_total ?? 0,
+      budget.university_years ?? 0,
+    );
+    const spending = Math.max(0, income - billsTotal - savings - loan);
 
     return [
       ...bills,
       ...(savings > 0
         ? [{ name: 'Savings', value: savings, color: SAVINGS_COLOR }]
         : []),
+      ...(loan > 0
+        ? [{ name: 'Student loans', value: loan, color: LOAN_COLOR }]
+        : []),
       { name: 'Everyday spending', value: spending, color: SPENDING_COLOR },
     ].filter((s) => s.value > 0);
   }, [budget, fixedExpenses, income]);
 
   const alerts = useMemo(
-    () => budgetAlerts(income, fixedExpenses, budget?.monthly_savings ?? 0),
+    () =>
+      budgetAlerts(
+        income,
+        fixedExpenses,
+        budget?.monthly_savings ?? 0,
+        studentLoanMonthly(
+          budget?.student_loan_total ?? 0,
+          budget?.university_years ?? 0,
+        ),
+      ),
     [income, fixedExpenses, budget],
   );
 
