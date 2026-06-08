@@ -39,7 +39,7 @@ interface CatState {
 function ProgressDots({ step }: { step: number }) {
   return (
     <div className="flex justify-center gap-2">
-      {[1, 2, 3, 4, 5].map((s) => (
+      {[1, 2, 3, 4, 5, 6].map((s) => (
         <span
           key={s}
           className={`h-1.5 rounded-full transition-all ${
@@ -134,8 +134,8 @@ export function Onboarding() {
       }
       setIncomeError(null);
     }
-    if (step === 4) setSkipGoal(false);
-    if (step < 5) setStep(step + 1);
+    if (step === 5) setSkipGoal(false);
+    if (step < 6) setStep(step + 1);
   };
 
   // Persist everything and mark onboarding complete. Guarded so it can be
@@ -324,6 +324,16 @@ export function Onboarding() {
                 really yours to spend.
               </p>
             </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-6">
+            <h1 className="text-2xl font-bold text-white">Student loans</h1>
+            <p className="text-[15px] text-muted">
+              If you've got loans, we'll set aside a little each month so you're
+              ready for them.
+            </p>
 
             <div>
               <p className="mb-2 text-[15px] text-muted">
@@ -419,7 +429,7 @@ export function Onboarding() {
           </div>
         )}
 
-        {step === 2 && (
+        {step === 3 && (
           <div className="space-y-5">
             <h1 className="text-2xl font-bold text-white">
               Any bills that repeat every month?
@@ -480,7 +490,7 @@ export function Onboarding() {
           </div>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <div className="space-y-5">
             <h1 className="text-2xl font-bold text-white">
               What do you usually spend on?
@@ -544,7 +554,7 @@ export function Onboarding() {
           </div>
         )}
 
-        {step === 4 && (
+        {step === 5 && (
           <div className="space-y-5">
             <h1 className="text-2xl font-bold text-white">
               What are you saving for?
@@ -589,7 +599,7 @@ export function Onboarding() {
           </div>
         )}
 
-        {step === 5 && (
+        {step === 6 && (
           <div className="space-y-5">
             <div className="rounded-xl border border-accent/20 bg-accent-soft px-4 py-3 text-center text-[13px] text-accent">
               Optional — you can always upgrade later from Settings.
@@ -600,7 +610,7 @@ export function Onboarding() {
       </div>
 
       <div className="space-y-3 pt-6">
-        {step < 5 ? (
+        {step < 6 ? (
           <>
             <button
               type="button"
@@ -609,12 +619,12 @@ export function Onboarding() {
             >
               Continue
             </button>
-            {step === 4 && (
+            {step === 5 && (
               <button
                 type="button"
                 onClick={() => {
                   setSkipGoal(true);
-                  setStep(5);
+                  setStep(6);
                 }}
                 className="w-full py-1 text-[15px] font-medium text-faint"
               >
