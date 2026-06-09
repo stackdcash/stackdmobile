@@ -2,15 +2,22 @@ import { useState } from 'react';
 import { IconPlus, IconTarget } from '@tabler/icons-react';
 import { TopBar } from '../components/layout/TopBar';
 import { GoalCard } from '../components/goals/GoalCard';
+import { StudentLoanCard } from '../components/goals/StudentLoanCard';
 import { AddGoalModal } from '../components/goals/AddGoalModal';
 import { CelebrationOverlay } from '../components/shared/CelebrationOverlay';
 import { useGoals } from '../hooks/useGoals';
 import { useSafeToSpend } from '../hooks/useSafeToSpend';
+import { useBudgetStore } from '../store/useBudgetStore';
 import type { Goal } from '../lib/types';
 
 export function Goals() {
   const { goals, addGoal, addToGoal, projectionFor } = useGoals();
   const safeRemaining = useSafeToSpend()?.amount ?? null;
+  const budget = useBudgetStore((s) => s.budget);
+  const hasLoan =
+    !!budget &&
+    (budget.student_loan_total ?? 0) > 0 &&
+    (budget.university_years ?? 0) > 0;
   const [open, setOpen] = useState(false);
   const [celebration, setCelebration] = useState<Goal | null>(null);
 
@@ -38,7 +45,7 @@ export function Goals() {
       />
 
       <div className="px-5 pb-28 pt-1 md:pb-10">
-        {goals.length === 0 ? (
+        {goals.length === 0 && !hasLoan ? (
           <div className="mt-10 flex flex-col items-center gap-4 text-center">
             <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft text-accent">
               <IconTarget size={32} />
@@ -68,12 +75,13 @@ export function Goals() {
                 onAddMoney={onAddMoney}
               />
             ))}
+            <StudentLoanCard budget={budget} />
           </div>
         )}
       </div>
 
       {/* Floating add button — mobile only (desktop uses the header button). */}
-      {goals.length > 0 && (
+      {(goals.length > 0 || hasLoan) && (
         <div className="pointer-events-none fixed inset-x-0 bottom-[88px] z-30 md:hidden">
           <button
             type="button"

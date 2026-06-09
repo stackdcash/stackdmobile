@@ -6,6 +6,7 @@ import { StatRow } from '../components/home/StatRow';
 import { StreakCard } from '../components/home/StreakCard';
 import { CategoryList } from '../components/home/CategoryList';
 import { RecentTransactions } from '../components/home/RecentTransactions';
+import { StudentLoanCard } from '../components/goals/StudentLoanCard';
 import { CheckInPrompt } from '../components/home/CheckInPrompt';
 import { CelebrationOverlay } from '../components/shared/CelebrationOverlay';
 import { LoadingSpinner } from '../components/shared/LoadingSpinner';
@@ -223,6 +224,8 @@ export function Home() {
             </div>
 
             <div className="space-y-5">
+              <StudentLoanCard budget={budget} />
+
               <CategoryList items={weeklyItems} />
 
               <RecentTransactions
