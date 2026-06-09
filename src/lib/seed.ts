@@ -163,7 +163,7 @@ async function main(): Promise<void> {
     monthly_income: 1400,
     monthly_savings: 100,
     student_loan_total: 12000,
-    university_years: 4,
+    student_loan_monthly: 75,
     pay_frequency: payFrequency,
     next_pay_date: isoDate(nextFriday(new Date())),
   });

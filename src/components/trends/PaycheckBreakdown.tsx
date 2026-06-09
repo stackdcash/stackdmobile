@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
-import { budgetAlerts, studentLoanMonthly } from '../../lib/calculations';
+import { budgetAlerts } from '../../lib/calculations';
 import { formatCompact } from '../../lib/format';
 import { AlertBanner } from '../shared/AlertBanner';
 import type { Budget, FixedExpense } from '../../lib/types';
@@ -63,10 +63,7 @@ export function PaycheckBreakdown({ budget, fixedExpenses }: PaycheckBreakdownPr
     }));
     const billsTotal = fixedExpenses.reduce((sum, f) => sum + f.amount, 0);
     const savings = budget.monthly_savings ?? 0;
-    const loan = studentLoanMonthly(
-      budget.student_loan_total ?? 0,
-      budget.university_years ?? 0,
-    );
+    const loan = budget.student_loan_monthly ?? 0;
     const spending = Math.max(0, income - billsTotal - savings - loan);
 
     return [
@@ -87,10 +84,7 @@ export function PaycheckBreakdown({ budget, fixedExpenses }: PaycheckBreakdownPr
         income,
         fixedExpenses,
         budget?.monthly_savings ?? 0,
-        studentLoanMonthly(
-          budget?.student_loan_total ?? 0,
-          budget?.university_years ?? 0,
-        ),
+        budget?.student_loan_monthly ?? 0,
       ),
     [income, fixedExpenses, budget],
   );

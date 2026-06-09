@@ -9,7 +9,6 @@ import {
   periodLengthDays,
   periodStartDate,
   safeToSpendToday,
-  studentLoanMonthly,
 } from '../lib/calculations';
 import { startOfDay, weekdayName } from '../lib/format';
 import type { SafeToSpend } from '../lib/types';
@@ -60,10 +59,7 @@ export function useSafeToSpend(): SafeToSpend | null {
 
     // Monthly savings + student-loan set-aside come off the top, like bills.
     const monthlySavings = budget.monthly_savings ?? 0;
-    const monthlyLoan = studentLoanMonthly(
-      budget.student_loan_total ?? 0,
-      budget.university_years ?? 0,
-    );
+    const monthlyLoan = budget.student_loan_monthly ?? 0;
 
     const input = {
       monthlyIncome: budget.monthly_income,

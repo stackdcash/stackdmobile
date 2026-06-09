@@ -53,15 +53,6 @@ export function periodLengthDays(frequency: PayFrequency): number {
   return PERIOD_DAYS[frequency];
 }
 
-/**
- * Monthly set-aside to cover a student-loan balance by graduation:
- * total ÷ (years in university × 12). Zero if there's no loan or timeframe.
- */
-export function studentLoanMonthly(total: number, years: number): number {
-  if (total <= 0 || years <= 0) return 0;
-  return total / (years * 12);
-}
-
 /** Start date of the current pay period (one period length before next pay). */
 export function periodStartDate(
   nextPayDate: Date,

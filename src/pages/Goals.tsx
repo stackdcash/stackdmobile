@@ -14,10 +14,7 @@ export function Goals() {
   const { goals, addGoal, addToGoal, projectionFor } = useGoals();
   const safeRemaining = useSafeToSpend()?.amount ?? null;
   const budget = useBudgetStore((s) => s.budget);
-  const hasLoan =
-    !!budget &&
-    (budget.student_loan_total ?? 0) > 0 &&
-    (budget.university_years ?? 0) > 0;
+  const hasLoan = !!budget && (budget.student_loan_total ?? 0) > 0;
   const [open, setOpen] = useState(false);
   const [celebration, setCelebration] = useState<Goal | null>(null);
 

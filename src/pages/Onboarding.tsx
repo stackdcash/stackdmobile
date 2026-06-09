@@ -16,7 +16,6 @@ import {
   fixedPerPeriod,
   incomePerPeriod,
   periodLengthDays,
-  studentLoanMonthly,
 } from '../lib/calculations';
 import { addDays, formatCurrency, toDateInputValue } from '../lib/format';
 import type { PayFrequency } from '../lib/types';
@@ -72,16 +71,11 @@ export function Onboarding() {
   const [isStudent, setIsStudent] = useState(true);
   const [hasLoans, setHasLoans] = useState(false);
   const [loanTotal, setLoanTotal] = useState('');
-  const [uniYears, setUniYears] = useState('');
+  const [loanMonthlyStr, setLoanMonthlyStr] = useState('');
   const [incomeError, setIncomeError] = useState<string | null>(null);
 
   const loanMonthly =
-    isStudent && hasLoans
-      ? studentLoanMonthly(
-          Number.parseFloat(loanTotal) || 0,
-          Number.parseFloat(uniYears) || 0,
-        )
-      : 0;
+    isStudent && hasLoans ? Number.parseFloat(loanMonthlyStr) || 0 : 0;
 
   // Step 2 — fixed expenses (name -> amount string)
   const [fixed, setFixed] = useState<Record<string, string>>({});
@@ -150,8 +144,8 @@ export function Onboarding() {
       monthly_savings: Number.parseFloat(savings) || 0,
       student_loan_total:
         isStudent && hasLoans ? Number.parseFloat(loanTotal) || 0 : 0,
-      university_years:
-        isStudent && hasLoans ? Number.parseFloat(uniYears) || 0 : 0,
+      student_loan_monthly:
+        isStudent && hasLoans ? Number.parseFloat(loanMonthlyStr) || 0 : 0,
       pay_frequency: frequency,
       next_pay_date: payDate,
     });
@@ -331,8 +325,8 @@ export function Onboarding() {
           <div className="space-y-6">
             <h1 className="text-2xl font-bold text-white">Student loans</h1>
             <p className="text-[15px] text-muted">
-              If you've got loans, we'll set aside a little each month so you're
-              ready for them.
+              Put a little toward your loans each month to chip away at the
+              balance — and keep interest from piling up.
             </p>
 
             <div>
@@ -403,22 +397,25 @@ export function Onboarding() {
                           inputMode="decimal"
                           value={loanTotal}
                           onChange={(e) => setLoanTotal(e.target.value)}
-                          placeholder="Total student loans"
+                          placeholder="Total owed"
                           className="w-full bg-transparent px-2 py-3 text-[15px] text-white placeholder:text-faint focus:outline-none"
                         />
                       </div>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        value={uniYears}
-                        onChange={(e) => setUniYears(e.target.value)}
-                        placeholder="Years in university"
-                        className="w-full rounded-xl border border-hairline bg-surface-3 px-4 py-3 text-[15px] text-white placeholder:text-faint focus:border-accent focus:outline-none"
-                      />
+                      <div className="flex items-center rounded-xl border border-hairline bg-surface-3 px-4">
+                        <span className="text-faint">$</span>
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          value={loanMonthlyStr}
+                          onChange={(e) => setLoanMonthlyStr(e.target.value)}
+                          placeholder="Put toward them each month"
+                          className="w-full bg-transparent px-2 py-3 text-[15px] text-white placeholder:text-faint focus:outline-none"
+                        />
+                      </div>
                       {loanMonthly > 0 && (
                         <p className="text-[13px] text-faint">
-                          ≈ {formatCurrency(loanMonthly)}/month set aside to
-                          cover it by graduation.
+                          {formatCurrency(loanMonthly)}/month comes off your
+                          safe-to-spend, chipping away at the balance.
                         </p>
                       )}
                     </div>

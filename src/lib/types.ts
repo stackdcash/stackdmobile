@@ -34,7 +34,9 @@ export interface Budget {
   monthly_savings: number;
   /** Total student-loan balance (added in migration 005). */
   student_loan_total?: number;
-  /** Years the user expects to be in university. */
+  /** Amount put toward loans each month (added in migration 006). */
+  student_loan_monthly?: number;
+  /** Deprecated — no longer used (kept for back-compat). */
   university_years?: number;
   pay_frequency: PayFrequency;
   next_pay_date: string; // ISO date (YYYY-MM-DD)
