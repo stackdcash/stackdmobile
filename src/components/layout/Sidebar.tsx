@@ -3,6 +3,7 @@ import {
   IconCalendarMonth,
   IconChartBar,
   IconHome2,
+  IconListDetails,
   IconPlus,
   IconSettings,
   IconTarget,
@@ -22,6 +23,7 @@ const NAV: NavItem[] = [
   { to: '/trends', label: 'Trends', Icon: IconChartBar },
   { to: '/calendar', label: 'Calendar', Icon: IconCalendarMonth },
   { to: '/goals', label: 'Goals', Icon: IconTarget },
+  { to: '/activity', label: 'Activity', Icon: IconListDetails },
   { to: '/settings', label: 'Settings', Icon: IconSettings },
 ];
 

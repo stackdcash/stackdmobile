@@ -3,6 +3,7 @@ import {
   IconCalendarMonth,
   IconChartBar,
   IconHome2,
+  IconListDetails,
   IconPlus,
   IconSettings,
   IconTarget,
@@ -47,7 +48,7 @@ export function BottomNav() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-ink/90 backdrop-blur-md md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="grid grid-cols-6 items-end px-1 pt-2 pb-1.5">
+      <div className="grid grid-cols-7 items-end px-1 pt-2 pb-1.5">
         <TabItem to="/home" label="Home" Icon={IconHome2} />
         <TabItem to="/trends" label="Trends" Icon={IconChartBar} />
         <TabItem to="/calendar" label="Calendar" Icon={IconCalendarMonth} />
@@ -63,6 +64,7 @@ export function BottomNav() {
         </div>
 
         <TabItem to="/goals" label="Goals" Icon={IconTarget} />
+        <TabItem to="/activity" label="Activity" Icon={IconListDetails} />
         <TabItem to="/settings" label="Settings" Icon={IconSettings} />
       </div>
     </nav>

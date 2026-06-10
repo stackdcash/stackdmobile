@@ -73,6 +73,10 @@ interface BudgetState {
     userId: string,
     input: TransactionInput,
   ) => Promise<Transaction | null>;
+  updateTransaction: (
+    id: string,
+    patch: Partial<Pick<Transaction, 'amount' | 'category_id' | 'note' | 'merchant'>>,
+  ) => Promise<void>;
   deleteTransaction: (id: string) => Promise<void>;
 
   addGoal: (userId: string, input: GoalInput) => Promise<Goal | null>;
@@ -265,6 +269,21 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
     const tx = data as Transaction;
     set({ transactions: [tx, ...get().transactions] });
     return tx;
+  },
+
+  updateTransaction: async (id, patch) => {
+    const { data, error } = await supabase
+      .from('transactions')
+      .update(patch)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (error) throw error;
+    set({
+      transactions: get().transactions.map((t) =>
+        t.id === id ? (data as Transaction) : t,
+      ),
+    });
   },
 
   deleteTransaction: async (id) => {

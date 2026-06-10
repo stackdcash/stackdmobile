@@ -116,6 +116,7 @@ export function Onboarding() {
   };
 
   const next = () => {
+    // Income is required — it's what the whole daily number is built on.
     if (step === 1) {
       const value = Number.parseFloat(income);
       if (!Number.isFinite(value) || value <= 0) {
@@ -129,6 +130,13 @@ export function Onboarding() {
       setIncomeError(null);
     }
     if (step === 5) setSkipGoal(false);
+    if (step < 6) setStep(step + 1);
+  };
+
+  // Advance without saving this step's input. Steps 2–5 are skippable.
+  const skipStep = () => {
+    if (step === 2) setHasLoans(false);
+    if (step === 5) setSkipGoal(true);
     if (step < 6) setStep(step + 1);
   };
 
@@ -562,8 +570,10 @@ export function Onboarding() {
                   key={e}
                   type="button"
                   onClick={() => setGoalEmoji(e)}
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl transition ${
-                    goalEmoji === e ? 'bg-accent-soft ring-2 ring-accent' : 'bg-surface-3'
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 text-2xl transition ${
+                    goalEmoji === e
+                      ? 'border-accent bg-accent-soft'
+                      : 'border-transparent bg-surface-3'
                   }`}
                 >
                   {e}
@@ -616,13 +626,10 @@ export function Onboarding() {
             >
               Continue
             </button>
-            {step === 5 && (
+            {step > 1 && (
               <button
                 type="button"
-                onClick={() => {
-                  setSkipGoal(true);
-                  setStep(6);
-                }}
+                onClick={skipStep}
                 className="w-full py-1 text-[15px] font-medium text-faint"
               >
                 Skip for now

@@ -61,8 +61,10 @@ export function AddGoalModal({ open, onClose, onCreate }: AddGoalModalProps) {
                 key={e}
                 type="button"
                 onClick={() => setEmoji(e)}
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl transition ${
-                  emoji === e ? 'bg-accent-soft ring-2 ring-accent' : 'bg-surface-3'
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 text-2xl transition ${
+                  emoji === e
+                    ? 'border-accent bg-accent-soft'
+                    : 'border-transparent bg-surface-3'
                 }`}
               >
                 {e}

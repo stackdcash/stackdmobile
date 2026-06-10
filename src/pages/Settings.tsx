@@ -763,8 +763,10 @@ export function Settings() {
                   key={icon}
                   type="button"
                   onClick={() => setCatForm({ ...catForm, icon })}
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                    catForm.icon === icon ? 'bg-accent-soft ring-2 ring-accent' : 'bg-surface-3'
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 ${
+                    catForm.icon === icon
+                      ? 'border-accent bg-accent-soft'
+                      : 'border-transparent bg-surface-3'
                   }`}
                 >
                   <CategoryIcon name={icon} size={18} className="text-white" />

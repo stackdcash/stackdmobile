@@ -19,6 +19,7 @@ import { Onboarding } from './pages/Onboarding';
 import { Home } from './pages/Home';
 import { QuickAdd } from './pages/QuickAdd';
 import { Calendar } from './pages/Calendar';
+import { Activity } from './pages/Activity';
 import { Trends } from './pages/Trends';
 import { Goals } from './pages/Goals';
 import { Settings } from './pages/Settings';
@@ -85,6 +86,7 @@ function AppRoutes() {
           <Route path="/calendar" element={<Calendar />} />
           <Route path="/trends" element={<Trends />} />
           <Route path="/goals" element={<Goals />} />
+          <Route path="/activity" element={<Activity />} />
           <Route path="/settings" element={<Settings />} />
         </Route>
       </Route>
