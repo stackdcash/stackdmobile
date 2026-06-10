@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { BottomSheet } from '../shared/BottomSheet';
 import { ProgressBar } from '../shared/ProgressBar';
 import { formatCompact, formatCurrency } from '../../lib/format';
 import { useMealPlan } from '../../hooks/useMealPlan';
+import { DiningSpendSheet } from './DiningSpendSheet';
 
 function haptic() {
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
@@ -23,11 +23,8 @@ function fmtPace(n: number): string {
  * clean for users without one.
  */
 export function MealSwipeCard() {
-  const { status, adjustSwipes, adjustDining } = useMealPlan();
-
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [swipesField, setSwipesField] = useState('');
-  const [diningSpent, setDiningSpent] = useState('');
+  const { status, adjustSwipes } = useMealPlan();
+  const [diningOpen, setDiningOpen] = useState(false);
 
   if (!status || !status.hasSwipes) return null;
 
@@ -37,34 +34,11 @@ export function MealSwipeCard() {
     void adjustSwipes(-1);
   };
 
-  const openSheet = () => {
-    setSwipesField(String(Math.round(status.swipesRemaining)));
-    setDiningSpent('');
-    setSheetOpen(true);
-  };
-
-  const saveCorrection = () => {
-    const n = Number.parseInt(swipesField, 10);
-    if (Number.isFinite(n)) void adjustSwipes(n - status.swipesRemaining);
-    const spent = Number.parseFloat(diningSpent);
-    if (Number.isFinite(spent) && spent > 0) void adjustDining(-spent);
-    setSheetOpen(false);
-  };
-
   return (
     <article className="rounded-3xl border border-hairline bg-surface p-5">
-      <div className="flex items-center justify-between">
-        <p className="flex items-center gap-2 text-[13px] font-medium text-muted">
-          <span className="text-base">🍽️</span> Meal swipes
-        </p>
-        <button
-          type="button"
-          onClick={openSheet}
-          className="text-[13px] font-medium text-accent"
-        >
-          Adjust
-        </button>
-      </div>
+      <p className="flex items-center gap-2 text-[13px] font-medium text-muted">
+        <span className="text-base">🍽️</span> Meal swipes
+      </p>
 
       {/* Swipes left (balance) on the left, safe-to-swipe-today on the right. */}
       <div className="mt-3 rounded-2xl border border-accent/15 bg-surface-2 p-4">
@@ -73,7 +47,7 @@ export function MealSwipeCard() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
               Swipes left
             </p>
-            <p className="mt-1 text-3xl font-bold leading-none text-white">
+            <p className="mt-1 text-3xl font-bold leading-none text-lilac">
               {Math.round(status.swipesRemaining)}
             </p>
           </div>
@@ -83,7 +57,7 @@ export function MealSwipeCard() {
                 Safe to swipe today
               </p>
               <p className="mt-1 text-3xl font-bold leading-none text-accent">
-                {fmtPace(status.safeSwipesToday)}
+                {Math.floor(status.safeSwipesToday)}
               </p>
             </div>
           )}
@@ -117,7 +91,7 @@ export function MealSwipeCard() {
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
                   Dining dollars
                 </p>
-                <p className="mt-1 text-2xl font-bold leading-none text-white">
+                <p className="mt-1 text-2xl font-bold leading-none text-lilac">
                   {formatCurrency(status.diningRemaining)}
                 </p>
               </div>
@@ -150,7 +124,7 @@ export function MealSwipeCard() {
             </p>
             <button
               type="button"
-              onClick={openSheet}
+              onClick={() => setDiningOpen(true)}
               className="text-[13px] font-medium text-accent"
             >
               Log spend
@@ -159,59 +133,7 @@ export function MealSwipeCard() {
         </div>
       )}
 
-      <BottomSheet
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        title="Adjust meal plan"
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="mb-1 block text-[13px] text-muted">Swipes left</label>
-            <input
-              type="number"
-              inputMode="numeric"
-              min="0"
-              value={swipesField}
-              onChange={(e) => setSwipesField(e.target.value)}
-              className="w-full rounded-xl border border-hairline bg-surface-3 px-4 py-3 text-[15px] text-white focus:border-accent focus:outline-none"
-            />
-          </div>
-
-          {status.hasDining && (
-            <div>
-              <label className="mb-1 block text-[13px] text-muted">
-                Log a dining purchase{' '}
-                <span className="text-faint">(optional)</span>
-              </label>
-              <div className="flex items-center rounded-xl border border-hairline bg-surface-3 px-4">
-                <span className="text-faint">$</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={diningSpent}
-                  onChange={(e) => setDiningSpent(e.target.value)}
-                  placeholder="Amount spent"
-                  className="w-full bg-transparent px-2 py-3 text-[15px] text-white placeholder:text-faint focus:outline-none"
-                />
-              </div>
-              <p className="mt-1 text-[13px] text-faint">
-                {formatCurrency(status.diningRemaining)} left — this subtracts
-                from it.
-              </p>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={saveCorrection}
-            className="w-full rounded-xl bg-accent py-3.5 text-[15px] font-semibold text-ink transition active:scale-[0.99]"
-          >
-            Save
-          </button>
-        </div>
-      </BottomSheet>
+      <DiningSpendSheet open={diningOpen} onClose={() => setDiningOpen(false)} />
     </article>
   );
 }

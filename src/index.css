@@ -18,6 +18,8 @@
   --color-accent-soft: #0f2417; /* tinted fills */
   --color-accent-faint: #0a1a11;
 
+  --color-lilac: #c4b5fd; /* light-purple highlight (e.g. meal-plan balances) */
+
   --color-warn: #f59e0b; /* approaching a limit */
   --color-danger: #ef4444; /* over a limit / destructive */
 
