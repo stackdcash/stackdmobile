@@ -169,23 +169,28 @@ export interface QuickPick {
   count: number;
 }
 
-/** Derived meal-plan view (computed by mealPlanStatus). perDay/daysLeft are
- *  null when there's no horizon to pace against (e.g. semester with no end date). */
+/** Derived meal-plan view (computed by mealPlanStatus). The "safe today" and
+ *  "/day avg" figures are null when there's no horizon to pace against (e.g. a
+ *  semester plan with no end date). */
 export interface MealPlanStatus {
   hasSwipes: boolean;
   swipesRemaining: number;
   swipesTotal: number;
-  /** Swipes you can use per day to make them last the period (null if no horizon). */
+  /** Real safe-to-spend for today: accrued daily allowance minus swipes used
+   *  this period. Drops 1:1 with each swipe and tops up each new day (mirrors
+   *  the dollar safe-to-spend — it is NOT remaining ÷ days-left). */
+  safeSwipesToday: number | null;
+  /** Stable daily average (total ÷ period length), shown as "/day avg". */
   swipesPerDay: number | null;
-  /** Days left in the active period, including today (null if no horizon). */
-  swipesDaysLeft: number | null;
-  swipesPercentUsed: number; // 0-100
+  swipesPercentUsed: number; // 0-100 (share of the allotment used)
   /** "Resets Sunday" (weekly) or "Ends May 10" (semester). */
   resetLabel: string;
   hasDining: boolean;
   diningRemaining: number;
   diningTotal: number;
-  /** Dining dollars per day until term end (null if no end date). */
+  /** Real safe-to-spend today for dining dollars (drops 1:1 with spend). */
+  safeDiningToday: number | null;
+  /** Stable dining dollars per day until term end. */
   diningPerDay: number | null;
   diningPercentUsed: number; // 0-100
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { BottomSheet } from '../shared/BottomSheet';
 import { ProgressBar } from '../shared/ProgressBar';
 import { formatCompact, formatCurrency } from '../../lib/format';
@@ -10,7 +10,7 @@ function haptic() {
   }
 }
 
-/** "2", "1.8", "0.5" — swipes-per-day pace, trimmed to one decimal. */
+/** "2", "1.5", "0.5" — trims to one decimal, drops a trailing .0. */
 function fmtPace(n: number): string {
   const r = Math.round(n * 10) / 10;
   return Number.isInteger(r) ? String(r) : r.toFixed(1);
@@ -26,12 +26,8 @@ export function MealSwipeCard() {
   const { status, adjustSwipes, adjustDining } = useMealPlan();
 
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [showUndo, setShowUndo] = useState(false);
   const [swipesField, setSwipesField] = useState('');
   const [diningSpent, setDiningSpent] = useState('');
-  const undoTimer = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => window.clearTimeout(undoTimer.current), []);
 
   if (!status || !status.hasSwipes) return null;
 
@@ -39,16 +35,6 @@ export function MealSwipeCard() {
     if (status.swipesRemaining <= 0) return;
     haptic();
     void adjustSwipes(-1);
-    setShowUndo(true);
-    window.clearTimeout(undoTimer.current);
-    undoTimer.current = window.setTimeout(() => setShowUndo(false), 4000);
-  };
-
-  const undo = () => {
-    haptic();
-    void adjustSwipes(1);
-    setShowUndo(false);
-    window.clearTimeout(undoTimer.current);
   };
 
   const openSheet = () => {
@@ -80,32 +66,33 @@ export function MealSwipeCard() {
         </button>
       </div>
 
-      {status.swipesPerDay !== null && (
-        <div className="mt-3 rounded-2xl border border-accent/15 bg-surface-2 p-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
-            Safe to swipe today
-          </p>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-3xl font-bold leading-none text-accent">
-              {fmtPace(status.swipesPerDay)}
-            </span>
-            <span className="text-[15px] text-muted">
-              {status.swipesPerDay === 1 ? 'swipe' : 'swipes'}
-            </span>
+      {/* Swipes left (balance) on the left, safe-to-swipe-today on the right. */}
+      <div className="mt-3 rounded-2xl border border-accent/15 bg-surface-2 p-4">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+              Swipes left
+            </p>
+            <p className="mt-1 text-3xl font-bold leading-none text-white">
+              {Math.round(status.swipesRemaining)}
+            </p>
           </div>
+          {status.safeSwipesToday !== null && (
+            <div className="text-right">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                Safe to swipe today
+              </p>
+              <p className="mt-1 text-3xl font-bold leading-none text-accent">
+                {fmtPace(status.safeSwipesToday)}
+              </p>
+            </div>
+          )}
         </div>
-      )}
-
-      <div className="mt-3 flex items-baseline gap-1.5">
-        <span className="text-4xl font-bold leading-none text-white">
-          {Math.round(status.swipesRemaining)}
-        </span>
-        <span className="text-[15px] text-muted">swipes left</span>
       </div>
 
-      <p className="mt-1.5 text-[13px] text-faint">
+      <p className="mt-2 text-[13px] text-faint">
         {status.swipesPerDay !== null
-          ? `≈${fmtPace(status.swipesPerDay)}/day · ${status.resetLabel}`
+          ? `≈${fmtPace(status.swipesPerDay)}/day avg · ${status.resetLabel}`
           : status.resetLabel}
       </p>
 
@@ -113,35 +100,54 @@ export function MealSwipeCard() {
         <ProgressBar percent={status.swipesPercentUsed} useThreshold height={8} />
       </div>
 
-      <div className="mt-4 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={useSwipe}
-          disabled={status.swipesRemaining <= 0}
-          className="flex-1 rounded-xl border border-accent/30 bg-accent-soft py-2.5 text-[15px] font-semibold text-accent transition active:scale-[0.99] disabled:opacity-40"
-        >
-          Use a swipe
-        </button>
-        {showUndo && (
-          <button
-            type="button"
-            onClick={undo}
-            className="shrink-0 px-2 text-[15px] font-medium text-faint"
-          >
-            Undo
-          </button>
-        )}
-      </div>
+      <button
+        type="button"
+        onClick={useSwipe}
+        disabled={status.swipesRemaining <= 0}
+        className="mt-4 w-full rounded-xl border border-accent/30 bg-accent-soft py-2.5 text-[15px] font-semibold text-accent transition active:scale-[0.99] disabled:opacity-40"
+      >
+        Use a swipe
+      </button>
 
       {status.hasDining && (
         <div className="mt-4 border-t border-hairline pt-4">
-          <div className="flex items-baseline justify-between">
-            <span className="text-[15px] font-medium text-white">
-              {formatCurrency(status.diningRemaining)}{' '}
-              <span className="text-[13px] font-normal text-faint">
-                dining dollars
-              </span>
-            </span>
+          <div className="rounded-2xl border border-accent/15 bg-surface-2 p-4">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                  Dining dollars
+                </p>
+                <p className="mt-1 text-2xl font-bold leading-none text-white">
+                  {formatCurrency(status.diningRemaining)}
+                </p>
+              </div>
+              {status.safeDiningToday !== null && (
+                <div className="text-right">
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                    Safe to spend today
+                  </p>
+                  <p className="mt-1 text-2xl font-bold leading-none text-accent">
+                    {formatCurrency(status.safeDiningToday)}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <ProgressBar
+              percent={status.diningPercentUsed}
+              useThreshold
+              height={6}
+            />
+          </div>
+
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <p className="text-[13px] text-faint">
+              {status.diningPerDay !== null
+                ? `≈${formatCompact(status.diningPerDay)}/day avg`
+                : 'No end date set'}
+            </p>
             <button
               type="button"
               onClick={openSheet}
@@ -150,18 +156,6 @@ export function MealSwipeCard() {
               Log spend
             </button>
           </div>
-          <div className="mt-2">
-            <ProgressBar
-              percent={status.diningPercentUsed}
-              useThreshold
-              height={6}
-            />
-          </div>
-          {status.diningPerDay !== null && (
-            <p className="mt-1.5 text-[13px] text-faint">
-              ≈{formatCompact(status.diningPerDay)}/day · {status.resetLabel}
-            </p>
-          )}
         </div>
       )}
 
