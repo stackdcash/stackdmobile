@@ -7,16 +7,21 @@ import type {
   CategorySpend,
   CheckIn,
   GoalProjection,
+  MealPlan,
+  MealPlanStatus,
   PayFrequency,
   SpendingPersonalityType,
   Transaction,
 } from './types';
 import {
   addDays,
+  clamp,
   dayKey,
   daysBetween,
   formatCompact,
+  formatShortDate,
   startOfDay,
+  startOfWeek,
 } from './format';
 
 const PERIODS_PER_YEAR: Record<PayFrequency, number> = {
@@ -368,4 +373,70 @@ export function budgetAlerts(
   }
 
   return alerts;
+}
+
+/**
+ * Derive a meal plan's "safe to use per day" view — the same depleting-resource
+ * logic as safe-to-spend, applied to swipes and dining dollars.
+ *   - weekly:   swipes are paced over the days left until the Sunday-night reset
+ *               (Mon–Sun week; resets at the Mon 00:00 boundary).
+ *   - semester: swipes are paced over the days left until period_end.
+ * Dining dollars are always paced to period_end (they don't reset weekly).
+ * perDay/daysLeft are null when there's no horizon to pace against.
+ */
+export function mealPlanStatus(
+  plan: MealPlan,
+  now: Date = new Date(),
+): MealPlanStatus {
+  const today = startOfDay(now);
+
+  let swipesPerDay: number | null = null;
+  let swipesDaysLeft: number | null = null;
+  let resetLabel: string;
+
+  if (plan.reset === 'weekly') {
+    // Days remaining in the current Mon–Sun week, including today.
+    const nextWeek = addDays(startOfWeek(today), 7);
+    swipesDaysLeft = Math.max(1, daysBetween(today, nextWeek));
+    swipesPerDay = plan.swipes_remaining / swipesDaysLeft;
+    resetLabel = 'Resets Sunday';
+  } else if (plan.period_end) {
+    const end = startOfDay(new Date(plan.period_end));
+    swipesDaysLeft = Math.max(1, daysBetween(today, end) + 1);
+    swipesPerDay = plan.swipes_remaining / swipesDaysLeft;
+    resetLabel = `Ends ${formatShortDate(plan.period_end)}`;
+  } else {
+    resetLabel = 'No end date set';
+  }
+
+  const swipesPercentUsed =
+    plan.swipes_total > 0
+      ? clamp((1 - plan.swipes_remaining / plan.swipes_total) * 100, 0, 100)
+      : 0;
+
+  let diningPerDay: number | null = null;
+  if (plan.dining_total > 0 && plan.period_end) {
+    const end = startOfDay(new Date(plan.period_end));
+    const diningDaysLeft = Math.max(1, daysBetween(today, end) + 1);
+    diningPerDay = plan.dining_remaining / diningDaysLeft;
+  }
+  const diningPercentUsed =
+    plan.dining_total > 0
+      ? clamp((1 - plan.dining_remaining / plan.dining_total) * 100, 0, 100)
+      : 0;
+
+  return {
+    hasSwipes: plan.swipes_total > 0,
+    swipesRemaining: plan.swipes_remaining,
+    swipesTotal: plan.swipes_total,
+    swipesPerDay,
+    swipesDaysLeft,
+    swipesPercentUsed,
+    resetLabel,
+    hasDining: plan.dining_total > 0,
+    diningRemaining: plan.dining_remaining,
+    diningTotal: plan.dining_total,
+    diningPerDay,
+    diningPercentUsed,
+  };
 }

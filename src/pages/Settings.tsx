@@ -13,6 +13,7 @@ import {
 import type { ReactNode } from 'react';
 import { TopBar } from '../components/layout/TopBar';
 import { BottomSheet } from '../components/shared/BottomSheet';
+import { MealPlanSheet } from '../components/settings/MealPlanSheet';
 import { CategoryIcon } from '../lib/icons';
 import { CATEGORY_COLORS, ICON_OPTIONS } from '../lib/catalog';
 import { billingPortalUrl } from '../lib/stripe';
@@ -126,6 +127,7 @@ export function Settings() {
   const budget = useBudgetStore((s) => s.budget);
   const fixedExpenses = useBudgetStore((s) => s.fixedExpenses);
   const categories = useBudgetStore((s) => s.categories);
+  const mealPlan = useBudgetStore((s) => s.mealPlan);
   const saveBudget = useBudgetStore((s) => s.saveBudget);
   const addFixedExpense = useBudgetStore((s) => s.addFixedExpense);
   const deleteFixedExpense = useBudgetStore((s) => s.deleteFixedExpense);
@@ -146,6 +148,7 @@ export function Settings() {
   const [catModal, setCatModal] = useState<
     { mode: 'add' } | { mode: 'edit'; category: Category } | null
   >(null);
+  const [mealOpen, setMealOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
 
   // Forms
@@ -350,6 +353,21 @@ export function Settings() {
             label="Fixed expenses"
             value={`${fixedExpenses.length} bill${fixedExpenses.length === 1 ? '' : 's'}`}
             onClick={() => setFixedOpen(true)}
+          />
+        </Section>
+
+        {/* Meal plan */}
+        <Section title="Meal plan">
+          <Row
+            label="Campus meal plan"
+            value={
+              mealPlan
+                ? `${Math.round(mealPlan.swipes_total)} swipes/${
+                    mealPlan.reset === 'weekly' ? 'wk' : 'term'
+                  }`
+                : 'Set up'
+            }
+            onClick={() => setMealOpen(true)}
           />
         </Section>
 
@@ -836,6 +854,9 @@ export function Settings() {
           Reset everything
         </button>
       </BottomSheet>
+
+      {/* --- Meal plan modal --- */}
+      <MealPlanSheet open={mealOpen} onClose={() => setMealOpen(false)} />
     </div>
   );
 }

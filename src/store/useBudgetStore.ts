@@ -1,10 +1,13 @@
 import { create } from 'zustand';
 import { supabase } from '../lib/supabase';
+import { clamp, dayKey, startOfWeek } from '../lib/format';
 import type {
   Budget,
   Category,
   FixedExpense,
   Goal,
+  MealPlan,
+  MealPlanReset,
   PayFrequency,
   Transaction,
 } from '../lib/types';
@@ -40,12 +43,24 @@ export interface GoalInput {
   target_date?: string | null;
 }
 
+export interface MealPlanInput {
+  reset: MealPlanReset;
+  swipes_total: number;
+  /** Defaults to swipes_total when omitted (a fresh period). */
+  swipes_remaining?: number;
+  dining_total: number;
+  /** Defaults to dining_total when omitted. */
+  dining_remaining?: number;
+  period_end: string | null;
+}
+
 interface BudgetState {
   budget: Budget | null;
   fixedExpenses: FixedExpense[];
   categories: Category[];
   transactions: Transaction[];
   goals: Goal[];
+  mealPlan: MealPlan | null;
   loaded: boolean;
   loading: boolean;
 
@@ -83,6 +98,13 @@ interface BudgetState {
   addToGoal: (id: string, amount: number) => Promise<Goal | null>;
   deleteGoal: (id: string) => Promise<void>;
 
+  saveMealPlan: (userId: string, input: MealPlanInput) => Promise<void>;
+  /** Add `delta` swipes (negative to use one); clamped to [0, swipes_total]. */
+  adjustSwipes: (delta: number) => Promise<void>;
+  /** Add `delta` dining dollars (negative to spend); clamped to [0, dining_total]. */
+  adjustDining: (delta: number) => Promise<void>;
+  deleteMealPlan: (id: string) => Promise<void>;
+
   resetAllData: (userId: string) => Promise<void>;
 }
 
@@ -92,34 +114,62 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
   categories: [],
   transactions: [],
   goals: [],
+  mealPlan: null,
   loaded: false,
   loading: false,
 
   loadAll: async (userId) => {
     set({ loading: true });
-    const [budgetRes, fixedRes, catRes, txRes, goalRes] = await Promise.all([
-      supabase.from('budgets').select('*').eq('user_id', userId).maybeSingle(),
-      supabase
-        .from('fixed_expenses')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('categories')
-        .select('*')
-        .eq('user_id', userId)
-        .order('sort_order', { ascending: true }),
-      supabase
-        .from('transactions')
-        .select('*')
-        .eq('user_id', userId)
-        .order('logged_at', { ascending: false }),
-      supabase
-        .from('goals')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: true }),
-    ]);
+    const [budgetRes, fixedRes, catRes, txRes, goalRes, mealRes] =
+      await Promise.all([
+        supabase.from('budgets').select('*').eq('user_id', userId).maybeSingle(),
+        supabase
+          .from('fixed_expenses')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('categories')
+          .select('*')
+          .eq('user_id', userId)
+          .order('sort_order', { ascending: true }),
+        supabase
+          .from('transactions')
+          .select('*')
+          .eq('user_id', userId)
+          .order('logged_at', { ascending: false }),
+        supabase
+          .from('goals')
+          .select('*')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: true }),
+        supabase
+          .from('meal_plans')
+          .select('*')
+          .eq('user_id', userId)
+          .maybeSingle(),
+      ]);
+
+    // Weekly plans don't roll over: if we've crossed into a new Mon–Sun week
+    // since the stored anchor, refill swipes and persist the new anchor.
+    let mealPlan = (mealRes.data as MealPlan | null) ?? null;
+    if (mealPlan && mealPlan.reset === 'weekly') {
+      const currentAnchor = dayKey(startOfWeek(new Date()));
+      if (mealPlan.week_anchor !== currentAnchor) {
+        mealPlan = {
+          ...mealPlan,
+          swipes_remaining: mealPlan.swipes_total,
+          week_anchor: currentAnchor,
+        };
+        await supabase
+          .from('meal_plans')
+          .update({
+            swipes_remaining: mealPlan.swipes_total,
+            week_anchor: currentAnchor,
+          })
+          .eq('id', mealPlan.id);
+      }
+    }
 
     set({
       budget: (budgetRes.data as Budget | null) ?? null,
@@ -127,6 +177,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       categories: (catRes.data as Category[] | null) ?? [],
       transactions: (txRes.data as Transaction[] | null) ?? [],
       goals: (goalRes.data as Goal[] | null) ?? [],
+      mealPlan,
       loaded: true,
       loading: false,
     });
@@ -139,6 +190,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       categories: [],
       transactions: [],
       goals: [],
+      mealPlan: null,
       loaded: false,
     }),
 
@@ -356,6 +408,72 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
     set({ goals: get().goals.filter((g) => g.id !== id) });
   },
 
+  saveMealPlan: async (userId, input) => {
+    const existing = get().mealPlan;
+    const row = {
+      reset: input.reset,
+      swipes_total: input.swipes_total,
+      swipes_remaining: input.swipes_remaining ?? input.swipes_total,
+      // Weekly plans anchor to the current week so the lazy refill knows when a
+      // new week has started; semester plans have no weekly anchor.
+      week_anchor:
+        input.reset === 'weekly' ? dayKey(startOfWeek(new Date())) : null,
+      dining_total: input.dining_total,
+      dining_remaining: input.dining_remaining ?? input.dining_total,
+      period_end: input.period_end,
+    };
+    if (existing) {
+      const { data, error } = await supabase
+        .from('meal_plans')
+        .update(row)
+        .eq('id', existing.id)
+        .select('*')
+        .single();
+      if (error) throw error;
+      set({ mealPlan: data as MealPlan });
+    } else {
+      const { data, error } = await supabase
+        .from('meal_plans')
+        .insert({ user_id: userId, ...row })
+        .select('*')
+        .single();
+      if (error) throw error;
+      set({ mealPlan: data as MealPlan });
+    }
+  },
+
+  adjustSwipes: async (delta) => {
+    const plan = get().mealPlan;
+    if (!plan) return;
+    const next = clamp(plan.swipes_remaining + delta, 0, plan.swipes_total);
+    if (next === plan.swipes_remaining) return;
+    set({ mealPlan: { ...plan, swipes_remaining: next } }); // optimistic
+    const { error } = await supabase
+      .from('meal_plans')
+      .update({ swipes_remaining: next })
+      .eq('id', plan.id);
+    if (error) throw error;
+  },
+
+  adjustDining: async (delta) => {
+    const plan = get().mealPlan;
+    if (!plan) return;
+    const next = clamp(plan.dining_remaining + delta, 0, plan.dining_total);
+    if (next === plan.dining_remaining) return;
+    set({ mealPlan: { ...plan, dining_remaining: next } }); // optimistic
+    const { error } = await supabase
+      .from('meal_plans')
+      .update({ dining_remaining: next })
+      .eq('id', plan.id);
+    if (error) throw error;
+  },
+
+  deleteMealPlan: async (id) => {
+    const { error } = await supabase.from('meal_plans').delete().eq('id', id);
+    if (error) throw error;
+    set({ mealPlan: null });
+  },
+
   resetAllData: async (userId) => {
     for (const table of [
       'transactions',
@@ -363,6 +481,7 @@ export const useBudgetStore = create<BudgetState>((set, get) => ({
       'goals',
       'categories',
       'fixed_expenses',
+      'meal_plans',
       'budgets',
     ]) {
       await supabase.from(table).delete().eq('user_id', userId);

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TopBar } from '../components/layout/TopBar';
 import { SafeToSpendCard } from '../components/home/SafeToSpendCard';
+import { MealSwipeCard } from '../components/home/MealSwipeCard';
 import { StatRow } from '../components/home/StatRow';
 import { StreakCard } from '../components/home/StreakCard';
 import { CategoryList } from '../components/home/CategoryList';
@@ -200,6 +201,8 @@ export function Home() {
                   </button>
                 </div>
               )}
+
+              <MealSwipeCard />
 
               <StatRow
                 spentThisWeek={spentThisWeek}

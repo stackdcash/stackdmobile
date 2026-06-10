@@ -95,6 +95,28 @@ export interface CheckIn {
   mood: Mood | null;
 }
 
+export type MealPlanReset = 'weekly' | 'semester';
+
+export interface MealPlan {
+  id: string;
+  user_id: string;
+  /** 'weekly' refills each week (no rollover); 'semester' is a block until period_end. */
+  reset: MealPlanReset;
+  /** Swipe allotment for one period (per week if weekly, whole term if semester). */
+  swipes_total: number;
+  /** Swipes left in the active period. */
+  swipes_remaining: number;
+  /** Monday (YYYY-MM-DD) the weekly swipes_remaining applies to; null for semester. */
+  week_anchor: string | null;
+  /** Dining dollars allotment for the term (0 = plan has none). */
+  dining_total: number;
+  /** Current dining dollars balance. */
+  dining_remaining: number;
+  period_end: string | null; // ISO date (YYYY-MM-DD) — term end
+  created_at: string;
+  updated_at: string;
+}
+
 // --- Derived / computed shapes ------------------------------------------------
 
 export type SpendingPersonalityType =
@@ -145,4 +167,25 @@ export interface QuickPick {
   amount: number;
   categoryId: string | null;
   count: number;
+}
+
+/** Derived meal-plan view (computed by mealPlanStatus). perDay/daysLeft are
+ *  null when there's no horizon to pace against (e.g. semester with no end date). */
+export interface MealPlanStatus {
+  hasSwipes: boolean;
+  swipesRemaining: number;
+  swipesTotal: number;
+  /** Swipes you can use per day to make them last the period (null if no horizon). */
+  swipesPerDay: number | null;
+  /** Days left in the active period, including today (null if no horizon). */
+  swipesDaysLeft: number | null;
+  swipesPercentUsed: number; // 0-100
+  /** "Resets Sunday" (weekly) or "Ends May 10" (semester). */
+  resetLabel: string;
+  hasDining: boolean;
+  diningRemaining: number;
+  diningTotal: number;
+  /** Dining dollars per day until term end (null if no end date). */
+  diningPerDay: number | null;
+  diningPercentUsed: number; // 0-100
 }
