@@ -138,9 +138,9 @@ export function Activity() {
             <button
               type="button"
               onClick={() => setFilterCat(null)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-medium transition ${
+              className={`shrink-0 rounded-full border px-3.5 py-2 text-[13px] font-medium transition ${
                 filterCat === null
-                  ? 'border-accent bg-accent-soft text-accent'
+                  ? 'border-muted bg-white/10 text-white'
                   : 'border-hairline text-muted'
               }`}
             >
@@ -153,7 +153,7 @@ export function Activity() {
                   key={c.id}
                   type="button"
                   onClick={() => setFilterCat(c.id)}
-                  className="flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] font-medium transition"
+                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-hairline px-3.5 py-2 text-[13px] font-medium transition"
                   style={
                     active
                       ? {
