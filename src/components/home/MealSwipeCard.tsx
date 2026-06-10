@@ -80,7 +80,23 @@ export function MealSwipeCard() {
         </button>
       </div>
 
-      <div className="mt-2 flex items-baseline gap-1.5">
+      {status.swipesPerDay !== null && (
+        <div className="mt-3 rounded-2xl border border-accent/15 bg-surface-2 p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+            Safe to swipe today
+          </p>
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className="text-3xl font-bold leading-none text-accent">
+              {fmtPace(status.swipesPerDay)}
+            </span>
+            <span className="text-[15px] text-muted">
+              {status.swipesPerDay === 1 ? 'swipe' : 'swipes'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 flex items-baseline gap-1.5">
         <span className="text-4xl font-bold leading-none text-white">
           {Math.round(status.swipesRemaining)}
         </span>
