@@ -39,7 +39,7 @@ function DiningSpendForm({ remaining, onLog, onClose }: DiningSpendFormProps) {
 
   return (
     <div>
-      <p className="text-center text-[13px] text-faint">
+      <p className="text-center text-[12px] text-faint">
         {formatCurrency(remaining)} dining dollars left
       </p>
 
