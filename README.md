@@ -336,4 +336,5 @@ and goal projection live as **pure functions** in `src/lib/calculations.ts`.
     `stripe listen --forward-to .../functions/v1/stripe-webhook` to exercise
     checkout end-to-end.
 #   s t a c k d  
+ #   s t a c k d m o b i l e  
  
