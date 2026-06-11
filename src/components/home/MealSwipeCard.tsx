@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BottomSheet } from '../shared/BottomSheet';
 import { ProgressBar } from '../shared/ProgressBar';
 import { formatCompact, formatCurrency } from '../../lib/format';
 import { useMealPlan } from '../../hooks/useMealPlan';
@@ -25,13 +26,27 @@ function fmtPace(n: number): string {
 export function MealSwipeCard() {
   const { status, adjustSwipes } = useMealPlan();
   const [diningOpen, setDiningOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   if (!status || !status.hasSwipes) return null;
 
-  const useSwipe = () => {
-    if (status.swipesRemaining <= 0) return;
+  const swipe = () => {
     haptic();
     void adjustSwipes(-1);
+  };
+
+  // Spending past today's safe-to-swipe borrows from the days ahead, so warn
+  // first — same pattern as QuickAdd's over-budget confirmation.
+  const atLimit =
+    status.safeSwipesToday !== null && Math.floor(status.safeSwipesToday) <= 0;
+
+  const onSwipeClick = () => {
+    if (status.swipesRemaining <= 0) return;
+    if (atLimit) {
+      setConfirmOpen(true);
+      return;
+    }
+    swipe();
   };
 
   return (
@@ -76,7 +91,7 @@ export function MealSwipeCard() {
 
       <button
         type="button"
-        onClick={useSwipe}
+        onClick={onSwipeClick}
         disabled={status.swipesRemaining <= 0}
         className="mt-4 w-full rounded-xl border border-accent/30 bg-accent-soft py-2.5 text-[15px] font-semibold text-accent transition active:scale-[0.99] disabled:opacity-40"
       >
@@ -134,6 +149,39 @@ export function MealSwipeCard() {
       )}
 
       <DiningSpendSheet open={diningOpen} onClose={() => setDiningOpen(false)} />
+
+      <BottomSheet
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Heads up"
+      >
+        <p className="text-[15px] leading-relaxed text-muted">
+          You've used today's safe swipes — this one borrows from the days
+          ahead, leaving fewer to work with later.{' '}
+          {status.resetLabel === 'Resets Sunday'
+            ? 'No stress — your swipes refill Sunday night.'
+            : 'No stress — just something to keep in mind.'}
+        </p>
+        <div className="mt-5 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmOpen(false);
+              swipe();
+            }}
+            className="w-full rounded-xl bg-accent py-3.5 text-[15px] font-semibold text-ink transition active:scale-[0.99]"
+          >
+            Swipe anyway
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirmOpen(false)}
+            className="w-full py-2 text-[15px] font-medium text-faint"
+          >
+            Not now
+          </button>
+        </div>
+      </BottomSheet>
     </article>
   );
 }
